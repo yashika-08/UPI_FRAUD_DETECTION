@@ -1,0 +1,96 @@
+{
+  "best_model": "Random Forest",
+  "results": {
+    "Logistic Regression": {
+      "accuracy": 95.38,
+      "precision": 84.0,
+      "recall": 91.3,
+      "f1_score": 87.5,
+      "roc_auc": 99.59,
+      "confusion_matrix": [
+        [
+          103,
+          4
+        ],
+        [
+          2,
+          21
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 96.15,
+      "precision": 90.91,
+      "recall": 86.96,
+      "f1_score": 88.89,
+      "roc_auc": 99.63,
+      "confusion_matrix": [
+        [
+          105,
+          2
+        ],
+        [
+          3,
+          20
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 94.62,
+      "precision": 90.0,
+      "recall": 78.26,
+      "f1_score": 83.72,
+      "roc_auc": 97.26,
+      "confusion_matrix": [
+        [
+          105,
+          2
+        ],
+        [
+          5,
+          18
+        ]
+      ]
+    }
+  },
+  "feature_importances": {
+    "Log_Amount": 0.3463680459512498,
+    "Transaction_Amount": 0.34394141078913504,
+    "High_Amount": 0.08653663864339975,
+    "Low_Amount": 0.043410865164853235,
+    "Transaction_Amount_Deviation": 0.025390044461833478,
+    "Transaction_Frequency": 0.02271346836460322,
+    "Days_Since_Last_Transaction": 0.022134295477933538,
+    "Hour": 0.021142238822209367,
+    "Transaction_State": 0.013563494371233132,
+    "DayOfWeek": 0.011395943311937752
+  },
+  "feature_names": [
+    "Transaction_Type",
+    "Payment_Gateway",
+    "Transaction_City",
+    "Transaction_State",
+    "Transaction_Amount",
+    "Device_OS",
+    "Transaction_Status",
+    "Transaction_Frequency",
+    "Merchant_Category",
+    "Transaction_Channel",
+    "Transaction_Amount_Deviation",
+    "Days_Since_Last_Transaction",
+    "Hour",
+    "DayOfWeek",
+    "Month",
+    "IsWeekend",
+    "IsNightTime",
+    "Log_Amount",
+    "High_Amount",
+    "Low_Amount"
+  ],
+  "dataset_info": {
+    "total": 647,
+    "fraud": 116,
+    "legit": 531,
+    "fraud_pct": 17.9
+  }
+}

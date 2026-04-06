@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UPI Fraud Shield</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #0a0c12;
+  --surface:  #111420;
+  --card:     #161a27;
+  --border:   #1f2540;
+  --accent:   #00e5ff;
+  --accent2:  #7c3aed;
+  --danger:   #ff3d6b;
+  --success:  #00e676;
+  --warn:     #ffb74d;
+  --text:     #e8eaf0;
+  --muted:    #6b7280;
+  --glow:     rgba(0,229,255,.15);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Syne',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* animated grid bg */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;z-index:0;
+}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2.5rem;
+  background:rgba(10,12,18,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  display:flex;align-items:center;gap:.75rem;
+  font-size:1.2rem;font-weight:800;letter-spacing:-.02em;
+}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;font-size:1.1rem;
+}
+.nav-tabs{display:flex;gap:.25rem}
+.nav-tab{
+  padding:.45rem 1.1rem;border-radius:8px;
+  font-size:.85rem;font-weight:600;cursor:pointer;
+  color:var(--muted);transition:all .2s;border:none;background:none;
+  font-family:'Syne',sans-serif;
+}
+.nav-tab.active,.nav-tab:hover{
+  color:var(--accent);background:rgba(0,229,255,.08);
+}
+.status-pill{
+  display:flex;align-items:center;gap:.5rem;
+  font-size:.78rem;font-family:'JetBrains Mono',monospace;
+  color:var(--success);
+}
+.pulse{
+  width:8px;height:8px;border-radius:50%;background:var(--success);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  text-align:center;padding:5rem 2rem 3rem;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.35rem 1rem;border-radius:100px;
+  background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.2);
+  font-size:.78rem;font-family:'JetBrains Mono',monospace;
+  color:var(--accent);margin-bottom:1.5rem;letter-spacing:.08em;
+}
+h1{
+  font-size:clamp(2.5rem,6vw,4.5rem);font-weight:800;
+  line-height:1.05;letter-spacing:-.04em;margin-bottom:1rem;
+}
+.gradient-text{
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero p{font-size:1.1rem;color:var(--muted);max-width:600px;margin:0 auto 2.5rem;line-height:1.7}
+
+/* ── STATS BAR ── */
+.stats-bar{
+  display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;
+  margin-bottom:3rem;
+}
+.stat-chip{
+  display:flex;flex-direction:column;align-items:center;
+  padding:1rem 1.5rem;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  min-width:120px;
+}
+.stat-num{font-size:1.6rem;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.stat-label{font-size:.72rem;color:var(--muted);letter-spacing:.06em;margin-top:.2rem}
+
+/* ── SECTION ── */
+.section{
+  position:relative;z-index:1;
+  max-width:1100px;margin:0 auto;padding:0 2rem 4rem;
+  display:none;
+}
+.section.active{display:block}
+
+.section-title{
+  font-size:1.5rem;font-weight:800;letter-spacing:-.02em;
+  margin-bottom:.4rem;
+}
+.section-sub{font-size:.9rem;color:var(--muted);margin-bottom:2rem}
+
+/* ── CARDS ── */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  padding:1.75rem;
+}
+.card-header{
+  display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem;
+}
+.card-icon{
+  width:40px;height:40px;border-radius:10px;
+  display:grid;place-items:center;font-size:1.2rem;flex-shrink:0;
+}
+.card-icon.blue{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2)}
+.card-icon.purple{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2)}
+.card-icon.red{background:rgba(255,61,107,.1);border:1px solid rgba(255,61,107,.2)}
+.card-icon.green{background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.2)}
+
+/* ── FORM GRID ── */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:.4rem}
+label{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+input,select{
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text);padding:.65rem .9rem;border-radius:10px;
+  font-size:.9rem;font-family:'Syne',sans-serif;
+  transition:border-color .2s,box-shadow .2s;outline:none;
+}
+input:focus,select:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(0,229,255,.1);
+}
+select option{background:var(--surface)}
+
+/* ── BUTTON ── */
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.75rem 1.75rem;border-radius:12px;
+  font-size:.9rem;font-weight:700;font-family:'Syne',sans-serif;
+  cursor:pointer;border:none;transition:all .2s;
+  letter-spacing:.01em;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,255,.3)}
+.btn-secondary{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(255,61,107,.15);border:1px solid rgba(255,61,107,.3);color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+
+/* ── RESULT PANEL ── */
+.result-panel{
+  margin-top:1.5rem;padding:1.5rem;border-radius:14px;
+  display:none;border:1px solid;transition:all .3s;
+}
+.result-panel.fraud{
+  background:rgba(255,61,107,.06);border-color:rgba(255,61,107,.3);
+}
+.result-panel.legit{
+  background:rgba(0,230,118,.06);border-color:rgba(0,230,118,.3);
+}
+.result-panel.show{display:block;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.result-label{
+  font-size:1.6rem;font-weight:800;margin-bottom:.5rem;letter-spacing:-.02em;
+}
+.result-label.fraud{color:var(--danger)}
+.result-label.legit{color:var(--success)}
+
+.risk-badge{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.3rem .8rem;border-radius:100px;font-size:.78rem;font-weight:700;
+}
+.risk-badge.HIGH{background:rgba(255,61,107,.15);color:var(--danger)}
+.risk-badge.MEDIUM{background:rgba(255,183,77,.15);color:var(--warn)}
+.risk-badge.LOW{background:rgba(0,230,118,.15);color:var(--success)}
+
+.prob-bar-wrap{margin-top:1rem}
+.prob-label{font-size:.8rem;color:var(--muted);margin-bottom:.4rem;font-family:'JetBrains Mono',monospace}
+.prob-bar{height:8px;border-radius:100px;background:var(--surface);overflow:hidden}
+.prob-fill{height:100%;border-radius:100px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.prob-fill.fraud{background:linear-gradient(90deg,#ff3d6b,#ff6b9d)}
+.prob-fill.legit{background:linear-gradient(90deg,#00e676,#69f0ae)}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{
+  border:2px dashed var(--border);border-radius:14px;
+  padding:3rem;text-align:center;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.upload-zone:hover,.upload-zone.drag{
+  border-color:var(--accent);background:rgba(0,229,255,.03);
+}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.upload-icon{font-size:2.5rem;margin-bottom:.75rem}
+.upload-txt{color:var(--muted);font-size:.9rem}
+.upload-txt strong{color:var(--accent)}
+
+/* ── BATCH RESULTS ── */
+.batch-summary{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin:1.5rem 0;
+}
+.summary-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:1rem;text-align:center;
+}
+.summary-card .num{font-size:1.8rem;font-weight:800;font-family:'JetBrains Mono',monospace}
+.summary-card .lbl{font-size:.72rem;color:var(--muted);letter-spacing:.05em;margin-top:.2rem}
+.summary-card.danger .num{color:var(--danger)}
+.summary-card.success .num{color:var(--success)}
+.summary-card.accent .num{color:var(--accent)}
+.summary-card.warn .num{color:var(--warn)}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;margin-top:1rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{
+  padding:.65rem 1rem;text-align:left;
+  font-size:.72rem;letter-spacing:.05em;color:var(--muted);
+  border-bottom:1px solid var(--border);font-weight:600;
+  font-family:'JetBrains Mono',monospace;
+}
+td{
+  padding:.6rem 1rem;border-bottom:1px solid rgba(31,37,64,.5);
+  font-family:'JetBrains Mono',monospace;
+}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tag{
+  display:inline-block;padding:.2rem .55rem;border-radius:6px;
+  font-size:.72rem;font-weight:700;
+}
+.tag.fraud{background:rgba(255,61,107,.15);color:var(--danger)}
+.tag.legit{background:rgba(0,230,118,.15);color:var(--success)}
+
+/* ── MODEL METRICS ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem}
+.metric-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:1.2rem;text-align:center;
+}
+.metric-val{font-size:2rem;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.metric-name{font-size:.75rem;color:var(--muted);margin-top:.3rem;letter-spacing:.05em}
+
+.model-tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.model-tab{
+  padding:.4rem 1rem;border-radius:8px;font-size:.82rem;font-weight:600;
+  cursor:pointer;border:1px solid var(--border);background:var(--surface);
+  color:var(--muted);transition:all .2s;font-family:'Syne',sans-serif;
+}
+.model-tab.active{
+  background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.3);color:var(--accent);
+}
+
+/* ── FEATURE BAR ── */
+.feat-row{display:flex;align-items:center;gap:1rem;margin-bottom:.6rem}
+.feat-name{
+  width:220px;flex-shrink:0;font-size:.8rem;
+  font-family:'JetBrains Mono',monospace;color:var(--text);
+}
+.feat-bar-wrap{flex:1;height:8px;background:var(--surface);border-radius:100px;overflow:hidden}
+.feat-bar{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.feat-pct{width:45px;text-align:right;font-size:.78rem;color:var(--muted);
+  font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+
+/* ── SPINNER ── */
+.spinner{
+  width:20px;height:20px;border:2px solid rgba(255,255,255,.2);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;display:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:2rem;right:2rem;z-index:999;
+  padding:.9rem 1.5rem;border-radius:12px;
+  background:var(--card);border:1px solid var(--border);
+  font-size:.88rem;display:none;
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+  animation:slideUp .3s ease;
+}
+.toast.show{display:block}
+
+@media(max-width:640px){
+  .form-grid{grid-template-columns:1fr}
+  .batch-summary{grid-template-columns:repeat(2,1fr)}
+  nav{padding:1rem;gap:.5rem}
+  .hero{padding:3rem 1rem 2rem}
+  .stats-bar{gap:1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    UPI FraudShield
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('predict')">Predict</button>
+    <button class="nav-tab" onclick="switchTab('batch')">Batch</button>
+    <button class="nav-tab" onclick="switchTab('model')">Model</button>
+  </div>
+  <div class="status-pill">
+    <div class="pulse"></div>
+    MODEL LIVE
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">⚡ ML-POWERED · REAL-TIME</div>
+  <h1>Detect UPI Fraud<br/><span class="gradient-text">Instantly</span></h1>
+  <p>Machine learning model trained on 647 UPI transactions to classify payments as legitimate or fraudulent with high accuracy.</p>
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-chip"><span class="stat-num" id="statAcc">—</span><span class="stat-label">ACCURACY</span></div>
+    <div class="stat-chip"><span class="stat-num" id="statPrec">—</span><span class="stat-label">PRECISION</span></div>
+    <div class="stat-chip"><span class="stat-num" id="statRec">—</span><span class="stat-label">RECALL</span></div>
+    <div class="stat-chip"><span class="stat-num" id="statF1">—</span><span class="stat-label">F1-SCORE</span></div>
+    <div class="stat-chip"><span class="stat-num" id="statAUC">—</span><span class="stat-label">ROC-AUC</span></div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: PREDICT ══════════════ -->
+<div class="section active" id="tab-predict">
+  <div class="section-title">Single Transaction Analysis</div>
+  <div class="section-sub">Enter transaction details to get an instant fraud probability score</div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon blue">💳</div>
+      <div>
+        <div style="font-weight:700">Transaction Details</div>
+        <div style="font-size:.8rem;color:var(--muted)">Fill in all fields for accurate prediction</div>
+      </div>
+      <button class="btn btn-secondary" style="margin-left:auto;font-size:.8rem;padding:.5rem 1rem" onclick="fillSample()">Load Sample</button>
+    </div>
+
+    <div class="form-grid" id="formGrid">
+      <!-- Populated by JS -->
+    </div>
+
+    <div style="display:flex;gap:1rem;margin-top:1.5rem;align-items:center">
+      <button class="btn btn-primary" id="predictBtn" onclick="runPredict()">
+        <span>Analyze Transaction</span>
+        <div class="spinner" id="predictSpinner"></div>
+      </button>
+      <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+    </div>
+
+    <!-- Result -->
+    <div class="result-panel" id="resultPanel">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+        <div>
+          <div class="result-label" id="resultLabel"></div>
+          <span class="risk-badge" id="riskBadge"></span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:2.5rem;font-weight:800;font-family:'JetBrains Mono',monospace" id="probDisplay"></div>
+          <div style="font-size:.75rem;color:var(--muted)">FRAUD PROBABILITY</div>
+        </div>
+      </div>
+      <div class="prob-bar-wrap">
+        <div class="prob-label" id="probLabel"></div>
+        <div class="prob-bar"><div class="prob-fill" id="probFill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: BATCH ══════════════ -->
+<div class="section" id="tab-batch">
+  <div class="section-title">Batch CSV Analysis</div>
+  <div class="section-sub">Upload a CSV file with multiple transactions to analyze them all at once</div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon purple">📂</div>
+      <div><div style="font-weight:700">Upload Transactions CSV</div>
+        <div style="font-size:.8rem;color:var(--muted)">Must include the same columns as the dataset</div>
+      </div>
+    </div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" accept=".csv" id="csvFile" onchange="handleFile(this)"/>
+      <div class="upload-icon">📁</div>
+      <div class="upload-txt"><strong>Click to browse</strong> or drag & drop a CSV file</div>
+      <div class="upload-txt" style="font-size:.8rem;margin-top:.3rem">dataset.csv format · Max 10MB</div>
+    </div>
+    <div id="fileName" style="margin-top:.75rem;font-size:.85rem;color:var(--muted);display:none"></div>
+
+    <button class="btn btn-primary" style="margin-top:1.25rem" id="batchBtn" onclick="runBatch()" disabled>
+      <span>Run Batch Analysis</span>
+      <div class="spinner" id="batchSpinner"></div>
+    </button>
+  </div>
+
+  <div id="batchResults" style="display:none;margin-top:1.5rem">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon red">📊</div>
+        <div><div style="font-weight:700">Batch Results</div></div>
+        <button class="btn btn-secondary" style="margin-left:auto;font-size:.8rem;padding:.5rem 1rem" onclick="downloadResults()">⬇ Download CSV</button>
+      </div>
+      <div class="batch-summary">
+        <div class="summary-card accent"><div class="num" id="bTotal">0</div><div class="lbl">TOTAL</div></div>
+        <div class="summary-card danger"><div class="num" id="bFraud">0</div><div class="lbl">FRAUDULENT</div></div>
+        <div class="summary-card success"><div class="num" id="bLegit">0</div><div class="lbl">LEGITIMATE</div></div>
+        <div class="summary-card warn"><div class="num" id="bRate">0%</div><div class="lbl">FRAUD RATE</div></div>
+      </div>
+      <div class="table-wrap">
+        <table id="previewTable">
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:.75rem">Showing top 20 rows · Download for full results</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: MODEL ══════════════ -->
+<div class="section" id="tab-model">
+  <div class="section-title">Model Performance</div>
+  <div class="section-sub">Evaluation metrics and feature importance for trained models</div>
+
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header">
+      <div class="card-icon green">🏆</div>
+      <div><div style="font-weight:700">Model Comparison</div>
+        <div style="font-size:.8rem;color:var(--muted)">Select a model to view its metrics</div>
+      </div>
+    </div>
+    <div class="model-tabs" id="modelTabs"></div>
+    <div class="metrics-grid" id="metricsGrid"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header">
+      <div class="card-icon blue">🔬</div>
+      <div><div style="font-weight:700">Top Feature Importances</div>
+        <div style="font-size:.8rem;color:var(--muted)">Best model — Random Forest</div>
+      </div>
+    </div>
+    <div id="featureImportances"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon purple">📋</div>
+      <div><div style="font-weight:700">Dataset Summary</div></div>
+    </div>
+    <div class="metrics-grid" id="datasetInfo"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ───────────────────────────────────────────────────
+let modelData = null;
+let leData    = null;
+let batchFile = null;
+let activeModel = null;
+
+// ── Init ────────────────────────────────────────────────────
+async function init() {
+  try {
+    const res = await fetch("/api/model_info");
+    modelData = await res.json();
+    leData    = {{ le_dict | tojson }};
+    buildHeroStats();
+    buildForm();
+    buildModelPage();
+  } catch(e) {
+    showToast("⚠ Could not load model info", "warn");
+  }
+}
+
+function buildHeroStats() {
+  const best = modelData.results[modelData.best_model];
+  document.getElementById("statAcc").textContent  = best.accuracy  + "%";
+  document.getElementById("statPrec").textContent = best.precision + "%";
+  document.getElementById("statRec").textContent  = best.recall    + "%";
+  document.getElementById("statF1").textContent   = best.f1_score  + "%";
+  document.getElementById("statAUC").textContent  = best.roc_auc   + "%";
+}
+
+// ── Form Builder ────────────────────────────────────────────
+const FIELDS = [
+  {id:"Transaction_Amount", label:"Amount (₹)", type:"number", placeholder:"e.g. 5000"},
+  {id:"Transaction_Type",   label:"Type",        type:"select", key:"Transaction_Type"},
+  {id:"Payment_Gateway",    label:"Gateway",     type:"select", key:"Payment_Gateway"},
+  {id:"Transaction_City",   label:"City",        type:"select", key:"Transaction_City"},
+  {id:"Transaction_State",  label:"State",       type:"select", key:"Transaction_State"},
+  {id:"Device_OS",          label:"Device OS",   type:"select", key:"Device_OS"},
+  {id:"Transaction_Status", label:"Status",      type:"select", key:"Transaction_Status"},
+  {id:"Merchant_Category",  label:"Merchant Cat",type:"select", key:"Merchant_Category"},
+  {id:"Transaction_Channel",label:"Channel",     type:"select", key:"Transaction_Channel"},
+  {id:"Transaction_Frequency",    label:"Tx Frequency", type:"number", placeholder:"1-50"},
+  {id:"Transaction_Amount_Deviation", label:"Amount Deviation", type:"number", placeholder:"-3 to 3"},
+  {id:"Days_Since_Last_Transaction",  label:"Days Since Last Tx", type:"number", placeholder:"0-365"},
+  {id:"Date", label:"Date", type:"date"},
+  {id:"Time", label:"Time", type:"time"},
+];
+
+function buildForm() {
+  const grid = document.getElementById("formGrid");
+  FIELDS.forEach(f => {
+    const g = document.createElement("div");
+    g.className = "form-group";
+    let input;
+    if(f.type === "select") {
+      const opts = (leData[f.key] || []).map(v => `<option value="${v}">${v}</option>`).join("");
+      input = `<select id="${f.id}"><option value="">Select...</option>${opts}</select>`;
+    } else {
+      input = `<input type="${f.type}" id="${f.id}" placeholder="${f.placeholder || ''}" />`;
+    }
+    g.innerHTML = `<label>${f.label}</label>${input}`;
+    grid.appendChild(g);
+  });
+}
+
+function getFormData() {
+  const d = {};
+  FIELDS.forEach(f => {
+    const el = document.getElementById(f.id);
+    if(el) d[f.id] = el.value;
+  });
+  return d;
+}
+
+function clearForm() {
+  FIELDS.forEach(f => {
+    const el = document.getElementById(f.id);
+    if(el) el.value = "";
+  });
+  document.getElementById("resultPanel").classList.remove("show","fraud","legit");
+}
+
+function fillSample() {
+  const samples = [
+    {Transaction_Amount:"185000",Transaction_Type:"P2P",Payment_Gateway:"PhonePe",
+     Transaction_City:"Mumbai",Transaction_State:"Maharashtra",Device_OS:"Android",
+     Transaction_Status:"Success",Merchant_Category:"Electronics",Transaction_Channel:"Mobile App",
+     Transaction_Frequency:"45",Transaction_Amount_Deviation:"2.8",Days_Since_Last_Transaction:"0",
+     Date:"2024-03-15",Time:"02:30:00"},
+    {Transaction_Amount:"499",Transaction_Type:"P2M",Payment_Gateway:"GPay",
+     Transaction_City:"Bangalore",Transaction_State:"Karnataka",Device_OS:"iOS",
+     Transaction_Status:"Success",Merchant_Category:"Food",Transaction_Channel:"UPI",
+     Transaction_Frequency:"5",Transaction_Amount_Deviation:"0.2",Days_Since_Last_Transaction:"3",
+     Date:"2024-03-15",Time:"13:00:00"},
+  ];
+  const s = samples[Math.floor(Math.random()*samples.length)];
+  Object.entries(s).forEach(([k,v]) => {
+    const el = document.getElementById(k);
+    if(el) el.value = v;
+  });
+}
+
+// ── Predict ─────────────────────────────────────────────────
+async function runPredict() {
+  const data = getFormData();
+  if(!data.Transaction_Amount) { showToast("⚠ Please enter a transaction amount", "warn"); return; }
+
+  const btn = document.getElementById("predictBtn");
+  const spinner = document.getElementById("predictSpinner");
+  btn.disabled = true;
+  spinner.style.display = "block";
+
+  try {
+    const res  = await fetch("/api/predict", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    if(json.error) throw new Error(json.error);
+    showResult(json);
+  } catch(e) {
+    showToast("❌ Prediction failed: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = "none";
+  }
+}
+
+function showResult(r) {
+  const panel = document.getElementById("resultPanel");
+  const isFraud = r.is_fraud;
+  panel.className = "result-panel show " + (isFraud ? "fraud" : "legit");
+
+  document.getElementById("resultLabel").className = "result-label " + (isFraud ? "fraud" : "legit");
+  document.getElementById("resultLabel").textContent = r.label;
+
+  const rb = document.getElementById("riskBadge");
+  rb.className = "risk-badge " + r.risk_level;
+  rb.textContent = r.risk_level + " RISK";
+
+  document.getElementById("probDisplay").textContent = r.fraud_probability + "%";
+  document.getElementById("probLabel").textContent   = `Fraud probability: ${r.fraud_probability}%`;
+
+  const fill = document.getElementById("probFill");
+  fill.className = "prob-fill " + (isFraud ? "fraud" : "legit");
+  setTimeout(() => fill.style.width = r.fraud_probability + "%", 50);
+}
+
+// ── Batch ────────────────────────────────────────────────────
+function handleFile(input) {
+  batchFile = input.files[0];
+  if(batchFile) {
+    document.getElementById("fileName").style.display = "block";
+    document.getElementById("fileName").textContent   = "📄 " + batchFile.name + " (" + (batchFile.size/1024).toFixed(1) + " KB)";
+    document.getElementById("batchBtn").disabled = false;
+  }
+}
+
+async function runBatch() {
+  if(!batchFile) return;
+  const btn = document.getElementById("batchBtn");
+  const spinner = document.getElementById("batchSpinner");
+  btn.disabled = true;
+  spinner.style.display = "block";
+
+  const fd = new FormData();
+  fd.append("file", batchFile);
+
+  try {
+    const res  = await fetch("/api/batch", {method:"POST", body: fd});
+    const json = await res.json();
+    if(json.error) throw new Error(json.error);
+    showBatchResults(json);
+  } catch(e) {
+    showToast("❌ Batch failed: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = "none";
+  }
+}
+
+function showBatchResults(r) {
+  document.getElementById("batchResults").style.display = "block";
+  document.getElementById("bTotal").textContent = r.total;
+  document.getElementById("bFraud").textContent = r.fraud_count;
+  document.getElementById("bLegit").textContent = r.legit_count;
+  document.getElementById("bRate").textContent  = r.fraud_rate + "%";
+
+  const head = document.getElementById("previewHead");
+  const body = document.getElementById("previewBody");
+  if(!r.preview.length) return;
+
+  const cols = Object.keys(r.preview[0]);
+  head.innerHTML = `<tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  body.innerHTML = r.preview.map(row =>
+    `<tr>${cols.map(c => {
+      if(c === "is_fraud_predicted") return `<td><span class="tag ${row[c]?'fraud':'legit'}">${row[c]?'FRAUD':'LEGIT'}</span></td>`;
+      if(c === "risk_level") return `<td><span class="risk-badge ${row[c]}" style="font-size:.7rem">${row[c]}</span></td>`;
+      if(c === "fraud_probability") return `<td style="color:${row[c]>50?'var(--danger)':'var(--success)'}">${row[c]}%</td>`;
+      const v = row[c];
+      return `<td>${v != null ? String(v).substring(0,20) : '—'}</td>`;
+    }).join("")}</tr>`
+  ).join("");
+
+  document.getElementById("batchResults").scrollIntoView({behavior:"smooth"});
+}
+
+async function downloadResults() {
+  window.location.href = "/api/download_results";
+}
+
+// ── Model Page ───────────────────────────────────────────────
+function buildModelPage() {
+  if(!modelData) return;
+
+  // Model tabs
+  const tabs = document.getElementById("modelTabs");
+  Object.keys(modelData.results).forEach((name, i) => {
+    const btn = document.createElement("button");
+    btn.className = "model-tab" + (i===0?" active":"");
+    btn.textContent = name + (name === modelData.best_model ? " 🏆":"");
+    btn.onclick = () => {
+      document.querySelectorAll(".model-tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      showModelMetrics(name);
+    };
+    tabs.appendChild(btn);
+    if(i===0) activeModel = name;
+  });
+  showModelMetrics(activeModel);
+
+  // Feature importances
+  const fi = modelData.feature_importances;
+  if(fi && Object.keys(fi).length) {
+    const max = Math.max(...Object.values(fi));
+    const wrap = document.getElementById("featureImportances");
+    wrap.innerHTML = Object.entries(fi).map(([k,v]) => `
+      <div class="feat-row">
+        <div class="feat-name">${k}</div>
+        <div class="feat-bar-wrap"><div class="feat-bar" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+        <div class="feat-pct">${(v*100).toFixed(1)}%</div>
+      </div>
+    `).join("");
+  }
+
+  // Dataset
+  const di = modelData.dataset_info;
+  document.getElementById("datasetInfo").innerHTML = `
+    <div class="metric-card"><div class="metric-val">${di.total}</div><div class="metric-name">TOTAL RECORDS</div></div>
+    <div class="metric-card"><div class="metric-val" style="color:var(--danger)">${di.fraud}</div><div class="metric-name">FRAUD CASES</div></div>
+    <div class="metric-card"><div class="metric-val" style="color:var(--success)">${di.legit}</div><div class="metric-name">LEGIT CASES</div></div>
+    <div class="metric-card"><div class="metric-val" style="color:var(--warn)">${di.fraud_pct}%</div><div class="metric-name">FRAUD RATE</div></div>
+  `;
+}
+
+function showModelMetrics(name) {
+  const m = modelData.results[name];
+  const colors = {
+    accuracy:"var(--accent)",precision:"var(--success)",
+    recall:"var(--warn)",f1_score:"var(--accent2)",roc_auc:"#ff9800"
+  };
+  document.getElementById("metricsGrid").innerHTML = Object.entries(colors).map(([k,c]) =>
+    `<div class="metric-card">
+      <div class="metric-val" style="color:${c}">${m[k]}%</div>
+      <div class="metric-name">${k.replace("_"," ").toUpperCase()}</div>
+    </div>`
+  ).join("");
+}
+
+// ── Navigation ───────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+  event.target.classList.add("active");
+}
+
+// ── Toast ────────────────────────────────────────────────────
+function showToast(msg, type="info") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.borderColor = type==="error"?"var(--danger)":type==="warn"?"var(--warn)":"var(--accent)";
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 3000);
+}
+
+// ── Drag & drop ──────────────────────────────────────────────
+const zone = document.getElementById("uploadZone");
+["dragenter","dragover"].forEach(e=>zone.addEventListener(e,ev=>{ev.preventDefault();zone.classList.add("drag")}));
+["dragleave","drop"].forEach(e=>zone.addEventListener(e,ev=>{ev.preventDefault();zone.classList.remove("drag")}));
+zone.addEventListener("drop", ev => {
+  const f = ev.dataTransfer.files[0];
+  if(f && f.name.endsWith(".csv")) {
+    batchFile = f;
+    document.getElementById("fileName").style.display="block";
+    document.getElementById("fileName").textContent="📄 "+f.name;
+    document.getElementById("batchBtn").disabled=false;
+  }
+});
+
+init();
+</script>
+</body>
+</html>
